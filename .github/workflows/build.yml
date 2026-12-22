@@ -1,0 +1,40 @@
+name: Build KP Downloader
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if (Test-Path requirements.txt) { pip install -r requirements.txt }
+          pip install pyinstaller
+
+      - name: Build EXE
+        run: |
+          pyinstaller --noconfirm --onefile --icon=kp.ico --name "KP Downloader" app.py
+
+      - name: Prepare distribution folder
+        run: |
+          New-Item -ItemType Directory -Force -Path dist_pkg
+          Copy-Item "dist\KP Downloader.exe" dist_pkg\
+          if (Test-Path latest.txt) { Copy-Item latest.txt dist_pkg\ }
+          if (Test-Path setting.ini) { Copy-Item setting.ini dist_pkg\ }
+          if (Test-Path tools) { Copy-Item tools dist_pkg\tools -Recurse }
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KP-Downloader-Windows
+          path: dist_pkg
